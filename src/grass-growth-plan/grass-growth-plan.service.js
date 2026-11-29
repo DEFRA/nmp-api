@@ -83,10 +83,10 @@ class GrassGrowthService extends BaseService {
         summerRainfall = fieldRelatedData?.summerRainfall;
       }
       if (
-        fieldRelatedData?.Rainfall != null &&
-        fieldRelatedData?.Rainfall / 2 !== summerRainfall
+        farm?.Rainfall != null &&
+        farm?.Rainfall / 2 !== summerRainfall
       ) {
-        summerRainfall = fieldRelatedData?.Rainfall / 2;
+        summerRainfall = farm?.Rainfall / 2;
       }
 
       // Fetch grass growth data

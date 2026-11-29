@@ -109,7 +109,7 @@ class SiteClassService extends BaseService {
       fieldRelatedData?.summerRainfall ??
       await this.getRainfallByPostcode(farm.ClimateDataPostCode, request);
 
-    const rainfallValue = fieldRelatedData?.Rainfall;
+    const rainfallValue = farm?.Rainfall;
 
     if (
       rainfallValue !== null &&
