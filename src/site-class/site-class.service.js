@@ -105,10 +105,21 @@ class SiteClassService extends BaseService {
   }
 
   async getRainfall(farm, fieldRelatedData, request) {
-    return (
+    let summerRainfall =
       fieldRelatedData?.summerRainfall ??
-      this.getRainfallByPostcode(farm.ClimateDataPostCode, request)
-    );
+      await this.getRainfallByPostcode(farm.ClimateDataPostCode, request);
+
+    const rainfallValue = farm?.Rainfall;
+
+    if (
+      rainfallValue !== null &&
+      rainfallValue !== undefined &&
+      rainfallValue / 2 !== summerRainfall
+    ) {
+      summerRainfall = rainfallValue / 2;
+    }
+
+    return summerRainfall;
   }
 
   async getRainfallByPostcode(postcode, request) {
