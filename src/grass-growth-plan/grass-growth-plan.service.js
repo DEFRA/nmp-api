@@ -82,7 +82,12 @@ class GrassGrowthService extends BaseService {
       } else {
         summerRainfall = fieldRelatedData?.summerRainfall;
       }
-
+      if (
+        farm?.Rainfall != null &&
+        farm?.Rainfall / 2 !== summerRainfall
+      ) {
+        summerRainfall = farm?.Rainfall / 2;
+      }
 
       // Fetch grass growth data
       const grassGrowthData = await this.grassGrowthService.getData(
