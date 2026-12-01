@@ -202,7 +202,7 @@ class FarmService extends BaseService {
     );
   }
 
-                              hasFieldClassTriggerChanges(existingFarm, updatedFarmData) {
+  hasFieldClassTriggerChanges(existingFarm, updatedFarmData) {
     const altitudeChanged =
       this.isPropertyValueChanged(
         updatedFarmData.FieldsAbove300SeaLevel,
@@ -225,7 +225,8 @@ class FarmService extends BaseService {
     // Extract incoming IDs (only those that exist)
     const incomingIds = new Set(nvzList.filter((n) => n.ID).map((n) => n.ID));
 
-    for (const nvz of nvzList) {
+    await nvzList.reduce(async (previousNvz, nvz) => {
+      await previousNvz;
       if (nvz.ID) {
         // Update existing
         await transactionalManager.update(FarmsNVZEntity, nvz.ID, {
@@ -244,7 +245,7 @@ class FarmService extends BaseService {
           CreatedOn: new Date(),
         });
       }
-    }
+    }, Promise.resolve());
 
     /* ---------- DELETE MISSING ---------- */
 
