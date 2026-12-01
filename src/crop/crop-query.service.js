@@ -450,10 +450,11 @@ const cropQueryMethods = {
           where: { ManagementPeriodID: In(periodIds) },
           select: ["CreatedOn", "ModifiedOn"],
         });
-        for (const o of organics) {
+        await organics.reduce(async (previousOrganic, o) => {
+          await previousOrganic;
           const latest = await this.maxDate(o.CreatedOn, o.ModifiedOn);
           organicLatest = await this.maxDate(organicLatest, latest);
-        }
+        }, Promise.resolve());
       }
       let fertiliserLatest = null;
       if (periodIds.length) {
