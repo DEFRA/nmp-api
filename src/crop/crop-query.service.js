@@ -465,10 +465,11 @@ const cropQueryMethods = {
             select: ["CreatedOn", "ModifiedOn"],
           },
         );
-        for (const f of fertilisers) {
+        await fertilisers.reduce(async (previousFertiliser, f) => {
+          await previousFertiliser;
           const latest = await this.maxDate(f.CreatedOn, f.ModifiedOn);
           fertiliserLatest = await this.maxDate(fertiliserLatest, latest);
-        }
+        }, Promise.resolve());
       }
       let recommendationLatest = null;
       if (periodIds.length) {
