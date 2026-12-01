@@ -116,7 +116,7 @@ class SiteClassService extends BaseService {
       rainfallValue !== undefined &&
       rainfallValue / 2 !== summerRainfall
     ) {
-      summerRainfall = rainfallValue / 2;
+      summerRainfall = Math.round(rainfallValue / 2);
     }
 
     return summerRainfall;
