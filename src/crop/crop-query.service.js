@@ -315,15 +315,12 @@ const cropQueryMethods = {
     const parsedYear = Number.parseInt(year, 10);
     const defaultResult = { isGrassInPreviousYear: false, isArableInNextYear: false };
     if (!Number.isFinite(parsedYear)) { return defaultResult }
-    const currentYearSecondCrop = await this.repository.findOne({
-      where: { FieldID: fieldId, Year: parsedYear, CropOrder: CropOrderMapper.SECONDCROP },
+    const currentYearCropAlreadyExist = await this.repository.findOne({
+      where: { FieldID: fieldId, Year: parsedYear, CropOrder: CropOrderMapper.FIRSTCROP },
     });
     let previousCropTypeID;
-    if (currentYearSecondCrop) {
-      const currentYearFirstCrop = await this.repository.findOne({
-        where: { FieldID: fieldId, Year: parsedYear, CropOrder: CropOrderMapper.FIRSTCROP },
-      });
-      previousCropTypeID = currentYearFirstCrop?.CropTypeID;
+    if (currentYearCropAlreadyExist) {
+      previousCropTypeID = currentYearCropAlreadyExist?.CropTypeID;
     } else {
       const previousYearCrop = await this.repository.findOne({
         where: { FieldID: fieldId, Year: parsedYear - 1 },
