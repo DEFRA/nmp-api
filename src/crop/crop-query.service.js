@@ -13,6 +13,7 @@ const { In, MoreThan } = require("typeorm");
 const { RecommendationEntity } = require("../db/entity/recommendation.entity");
 const { ARABLE } = require("../constants/rb209-endpoints-mapper");
 const { CropTypeMapper } = require("../constants/crop-type-mapper");
+const { CropOrderMapper } = require("../constants/crop-order-mapper");
 const {
   FieldEntity,
   FarmEntity,
@@ -314,23 +315,34 @@ const cropQueryMethods = {
     const parsedYear = Number.parseInt(year, 10);
     const defaultResult = { isGrassInPreviousYear: false, isArableInNextYear: false };
     if (!Number.isFinite(parsedYear)) { return defaultResult }
-    const previousYearCrop = await this.repository.findOne({
-      where: { FieldID: fieldId, Year: parsedYear - 1 },
-      order: { CropOrder: "DESC" },
+    const currentYearSecondCrop = await this.repository.findOne({
+      where: { FieldID: fieldId, Year: parsedYear, CropOrder: CropOrderMapper.SECONDCROP },
     });
-    const previousYearCropTypeID = previousYearCrop ? previousYearCrop.CropTypeID
-      : (
-        await this.previousCroppingRepository.findOne({
-          where: { FieldID: fieldId, HarvestYear: parsedYear - 1 },
-        })
-      )?.CropTypeID;
+    let previousCropTypeID;
+    if (currentYearSecondCrop) {
+      const currentYearFirstCrop = await this.repository.findOne({
+        where: { FieldID: fieldId, Year: parsedYear, CropOrder: CropOrderMapper.FIRSTCROP },
+      });
+      previousCropTypeID = currentYearFirstCrop?.CropTypeID;
+    } else {
+      const previousYearCrop = await this.repository.findOne({
+        where: { FieldID: fieldId, Year: parsedYear - 1 },
+        order: { CropOrder: "DESC" },
+      });
+      previousCropTypeID = previousYearCrop ? previousYearCrop.CropTypeID
+        : (
+          await this.previousCroppingRepository.findOne({
+            where: { FieldID: fieldId, HarvestYear: parsedYear - 1 },
+          })
+        )?.CropTypeID;
+    }
 
     const nextYearCrop = await this.repository.findOne({
       where: {
         FieldID: fieldId,
         Year: MoreThan(parsedYear),
       },
-      order: { Year: "ASC" },
+      order: { Year: "ASC", CropOrder: "ASC" },
     });
     const nextYearCropTypeID = nextYearCrop
       ? nextYearCrop.CropTypeID
@@ -341,7 +353,7 @@ const cropQueryMethods = {
       )?.CropTypeID;
 
     return {
-      isGrassInPreviousYear: previousYearCropTypeID === CropTypeMapper.GRASS,
+      isGrassInPreviousYear: previousCropTypeID === CropTypeMapper.GRASS,
       isArableInNextYear: nextYearCropTypeID !== null && nextYearCropTypeID !== undefined && nextYearCropTypeID !== CropTypeMapper.GRASS,
     };
   },
