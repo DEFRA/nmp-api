@@ -8,6 +8,7 @@ const {
   CopyPlanDto,
 } = require("./dto/crops.dto");
 const { validationFailAction } = require("../shared/validateFailSafeAction");
+const { CropOrderMapper } = require("../constants/crop-order-mapper");
 const cropPlanValidation = {
   params: Joi.object({
     harvestYear: Joi.number().required(),
@@ -247,7 +248,8 @@ module.exports = [
       validate: {
         payload: Joi.object({
           fieldIds: Joi.array().items(Joi.number().integer().required()).min(1).required().description("Array of field IDs, e.g., [1, 2, 3]"),
-          year: Joi.number().integer().required()
+          year: Joi.number().integer().required(),
+          cropOrder: Joi.number().integer().valid(CropOrderMapper.FIRSTCROP, CropOrderMapper.SECONDCROP).required().description("Crop order (1 for first crop, 2 for second crop)")
         }),
         failAction: validationFailAction
       },
