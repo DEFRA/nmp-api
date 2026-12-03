@@ -308,6 +308,7 @@ class CropController {
         fieldId,
         year,
         confirm,
+        this.#request,
       );
       if (
         cropExists &&
@@ -439,6 +440,7 @@ class CropController {
         variety,
         year,
         userId,
+        this.#request,
       );
       return this.#h.response(updateCropGroupName); // Return the updated crop
     } catch (error) {

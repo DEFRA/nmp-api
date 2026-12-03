@@ -118,7 +118,7 @@ async createFieldWithSoilAnalysisAndCrops(farmId, body, userId, request) {
       body.Field,
       userId,
     );
-    await this.saveFieldExtension(transactionalManager, Field, request);
+    await this.saveFieldExtension(transactionalManager, Field.ID, request);
     const SoilAnalysis = await fieldCreateMethods.createSoilAnalysis.call(
       this,
       transactionalManager,
@@ -191,7 +191,14 @@ async calculateFieldClass(transactionalManager, field, countryId, request) {
   return getFieldClassResult(result, isScotland, className, field.ID);
 },
 
-async saveFieldExtension(transactionalManager, field, request, refreshExisting = false) {
+async saveFieldExtension(transactionalManager, fieldId, request, refreshExisting = false) {
+  const field = await transactionalManager.findOne(FieldEntity, {
+    where: { ID: fieldId },
+  });
+  if (!field) {
+    throw boom.notFound(`Field with ID ${fieldId} not found`);
+  }
+
   const farm = await transactionalManager.findOne(FarmEntity, {
     where: { ID: field.FarmID },
   });
@@ -201,7 +208,7 @@ async saveFieldExtension(transactionalManager, field, request, refreshExisting =
 
   const className = getFieldClassName(farm.CountryID);
   const existingExtension = await transactionalManager.findOne(FieldExtensionEntity, {
-    where: { FieldID: field.ID },
+    where: { FieldID: fieldId },
   });
   if (existingExtension && !refreshExisting) {
     return existingExtension[className] ?? null;
@@ -211,7 +218,7 @@ async saveFieldExtension(transactionalManager, field, request, refreshExisting =
     this, transactionalManager, field, farm.CountryID, request,
   );
   return transactionalManager.save(FieldExtensionEntity, {
-    FieldID: field.ID,
+    FieldID: fieldId,
     SiteClassID: null,
     GrassGrowthClassID: null,
     [className]: classId,

@@ -60,7 +60,7 @@ const fieldUpdateMethods = {
       const updatedField = await transactionalManager.findOne(FieldEntity, {
         where: { ID: fieldId },
       });
-      await this.saveFieldExtension(transactionalManager, updatedField, request, true);
+      await this.saveFieldExtension(transactionalManager, fieldId, request, true);
       return {
         Field: updatedField,
         PreviousCroppings: updatedOrInsertedPrevCroppings,
@@ -194,7 +194,7 @@ const fieldUpdateMethods = {
       );
 
       const updatedField = await this.getUpdatedField(transactionalManager, ID);
-      await this.saveFieldExtension(transactionalManager, updatedField, request, true);
+      await this.saveFieldExtension(transactionalManager, ID, request, true);
       return { Field: updatedField };
     });
   },

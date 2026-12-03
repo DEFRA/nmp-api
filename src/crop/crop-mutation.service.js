@@ -236,7 +236,7 @@ const cropMutationMethods = {
       }
     }
   },
-  async updateCropByFieldYearAndConfirm(updatedCropData, userId, fieldId, year, confirm) {
+  async updateCropByFieldYearAndConfirm(updatedCropData, userId, fieldId, year, confirm, request) {
     const confirmValue = confirm ? 1 : 0;
     const result = await AppDataSource.transaction(
       async (transactionalManager) => {
@@ -257,6 +257,7 @@ const cropMutationMethods = {
         const rb209CountryID = await this.fetchRb209CountryId(fieldId, transactionalManager);
         await cropMutationMethods.applyScotlandPreviousGrassRules(transactionalManager, updatedCrop, updateData.PreviousGrass, Object.hasOwn(updateData, "PreviousGrass"), rb209CountryID, userId);
         await this.validateAndHandleSecondCrop(transactionalManager, updatedCrop, fieldId, year, rb209CountryID);
+        await this.saveFieldExtension(transactionalManager, fieldId, request);
         return updatedCrop;
       },
     );
@@ -303,7 +304,7 @@ const cropMutationMethods = {
       .andWhere("Crops.ID NOT IN (:...cropIds)", { cropIds });
     return existingGroupNameCount.getCount();
   },
-  async updateCropGroupName(cropIds, cropGroupName, variety, year, userId) {
+  async updateCropGroupName(cropIds, cropGroupName, variety, year, userId, request) {
     console.log("cropGroupName", cropGroupName);
     const result = await AppDataSource.transaction(
       async (transactionalManager) => {
@@ -332,6 +333,13 @@ const cropMutationMethods = {
           if (cropDetails) { updatedCrops.push(cropDetails) }
           console.log("Updated Crop:", cropDetails);
         }, Promise.resolve());
+        const fieldIds = new Set(updatedCrops.map((crop) => crop.FieldID));
+        await Array.from(fieldIds).reduce(
+          (previous, fieldId) => previous.then(() =>
+            this.saveFieldExtension(transactionalManager, fieldId, request),
+          ),
+          Promise.resolve(),
+        );
         return { Crops: updatedCrops };
       },
     );
@@ -494,6 +502,13 @@ const cropMutationMethods = {
       const updatedResult = await cropMutationMethods.updateSingleCrop.call(this, cropEntry, userId, request, transactionalManager, backgroundTasks);
       if (updatedResult) { updatedResults.push(updatedResult) }
     }, Promise.resolve());
+    const fieldIds = new Set(updatedResults.map((result) => result.crop.FieldID));
+    await Array.from(fieldIds).reduce(
+      (previous, fieldId) => previous.then(() =>
+        this.saveFieldExtension(transactionalManager, fieldId, request),
+      ),
+      Promise.resolve(),
+    );
     return updatedResults;
   },
 
