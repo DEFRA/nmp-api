@@ -369,13 +369,14 @@ const cropQueryMethods = {
     };
   },
 
-  async getPreviousAndNextCropTypeFlagsByFieldIdsAndYear(fieldIds, year, cropOrder) {
+  async getPreviousAndNextCropTypeFlagsByFieldIdsAndYear(fieldIds, year) {
     const parsedYear = Number.parseInt(year, 10);
     if (!Number.isFinite(parsedYear) || !Array.isArray(fieldIds)) { return [] }
     const results = [];
     const collectFlagsByIndex = async (index) => {
       if (index >= fieldIds.length) { return }
-      const fieldId = Number.parseInt(fieldIds[index], 10);
+      const { cropOrder } = fieldIds[index];
+      const fieldId = Number.parseInt(fieldIds[index].fieldId, 10);
       if (Number.isFinite(fieldId)) {
         const flags = await this.getPreviousAndNextCropTypeFlagsByFieldAndYear(fieldId, parsedYear, cropOrder);
         results.push({ fieldId, isGrassInPrevYear: flags.isGrassInPreviousYear, isArableInNextYear: flags.isArableInNextYear });

@@ -247,14 +247,13 @@ class CropController {
   }
 
   async getPreviousAndNextCropTypeFlagsByFieldAndYear() {
-    const { fieldIds, year, cropOrder } = this.#request.payload;
+    const { fieldIds, year } = this.#request.payload;
 
     try {
       const flags =
         await this.#cropService.getPreviousAndNextCropTypeFlagsByFieldIdsAndYear(
           fieldIds,
           year,
-          cropOrder,
         );
       return this.#h.response(flags);
     } catch (error) {
