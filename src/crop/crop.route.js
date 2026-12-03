@@ -8,6 +8,7 @@ const {
   CopyPlanDto,
 } = require("./dto/crops.dto");
 const { validationFailAction } = require("../shared/validateFailSafeAction");
+const { CropOrderMapper } = require("../constants/crop-order-mapper");
 const cropPlanValidation = {
   params: Joi.object({
     harvestYear: Joi.number().required(),
@@ -243,11 +244,14 @@ module.exports = [
     options: {
       tags: ["api", "Crop"],
       description:
-        "Check previous-year grass and next-year arable status using field id list and year",
+        "Check previous-crop grass and next-crop arable status using field IDs, crop orders and year",
       validate: {
         payload: Joi.object({
-          fieldIds: Joi.array().items(Joi.number().integer().required()).min(1).required().description("Array of field IDs, e.g., [1, 2, 3]"),
-          year: Joi.number().integer().required()
+          fieldIds: Joi.array().items(Joi.object({
+            fieldId: Joi.number().integer().required(),
+            cropOrder: Joi.number().integer().valid(CropOrderMapper.FIRSTCROP, CropOrderMapper.SECONDCROP).required(),
+          })).min(1).required().description("Fields and crop orders, e.g., [{ fieldId: 1, cropOrder: 1 }, { fieldId: 2, cropOrder: 2 }]"),
+          year: Joi.number().integer().required(),
         }),
         failAction: validationFailAction
       },
