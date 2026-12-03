@@ -338,7 +338,7 @@ class FarmService extends BaseService {
     await fields.reduce(
       (previous, field) => previous.then(() =>
         fieldCreateMethods.saveFieldExtension.call(
-          classServices, transactionalManager, field, request,
+          classServices, transactionalManager, field, request, true,
         ),
       ),
       Promise.resolve(),

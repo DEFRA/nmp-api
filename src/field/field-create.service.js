@@ -38,6 +38,16 @@ function getFieldClassResult(result, isScotland, className, fieldId) {
   return { className, classId: result?.status === StatusCodeMapper.NOT_FOUND ? null : classId ?? null };
 }
 
+function getFieldClassName(countryId) {
+  if (countryId === CountryMapper.SCOTLAND) {
+    return "SiteClassID";
+  }
+  if (countryId === CountryMapper.ENGLAND || countryId === CountryMapper.WELSH) {
+    return "GrassGrowthClassID";
+  }
+  throw boom.badRequest(`Unsupported farm country ID: ${countryId}`);
+}
+
 const fieldCreateMethods = {
 async saveRecommendationCrops(
   transactionalManager,
@@ -162,12 +172,8 @@ async createField(transactionalManager, farmId, fieldData, userId) {
 },
 
 async calculateFieldClass(transactionalManager, field, countryId, request) {
+  const className = getFieldClassName(countryId);
   const isScotland = countryId === CountryMapper.SCOTLAND;
-  if (!isScotland && countryId !== CountryMapper.ENGLAND && countryId !== CountryMapper.WELSH) {
-    throw boom.badRequest(`Unsupported farm country ID: ${countryId}`);
-  }
-
-  const className = isScotland ? "SiteClassID" : "GrassGrowthClassID";
   let result;
   try {
     result = isScotland
@@ -185,7 +191,7 @@ async calculateFieldClass(transactionalManager, field, countryId, request) {
   return getFieldClassResult(result, isScotland, className, field.ID);
 },
 
-async saveFieldExtension(transactionalManager, field, request) {
+async saveFieldExtension(transactionalManager, field, request, refreshExisting = false) {
   const farm = await transactionalManager.findOne(FarmEntity, {
     where: { ID: field.FarmID },
   });
@@ -193,12 +199,17 @@ async saveFieldExtension(transactionalManager, field, request) {
     throw boom.notFound(`Farm with ID ${field.FarmID} not found`);
   }
 
-  const { className, classId } = await fieldCreateMethods.calculateFieldClass.call(
-    this, transactionalManager, field, farm.CountryID, request,
-  );
+  const className = getFieldClassName(farm.CountryID);
   const existingExtension = await transactionalManager.findOne(FieldExtensionEntity, {
     where: { FieldID: field.ID },
   });
+  if (existingExtension && !refreshExisting) {
+    return existingExtension[className] ?? null;
+  }
+
+  const { classId } = await fieldCreateMethods.calculateFieldClass.call(
+    this, transactionalManager, field, farm.CountryID, request,
+  );
   return transactionalManager.save(FieldExtensionEntity, {
     FieldID: field.ID,
     SiteClassID: null,
