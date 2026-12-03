@@ -77,11 +77,7 @@ const cropMutationMethods = {
     return nextYearCrop;
   },
 
-  async getCurrentYearGrassPreviousCropping(
-    transactionalManager,
-    fieldID,
-    year,
-  ) {
+  async getCurrentYearGrassPreviousCropping(transactionalManager,fieldID,year) {
     return transactionalManager.findOne(PreviousCroppingEntity, {
       where: {
         FieldID: fieldID,
@@ -93,33 +89,14 @@ const cropMutationMethods = {
 
   async getPreviousCroppingByFieldAndYear(transactionalManager, fieldID, year) {
     return transactionalManager.findOne(PreviousCroppingEntity, {
-      where: {
-        FieldID: fieldID,
-        HarvestYear: year,
-      },
+      where: {FieldID: fieldID,HarvestYear: year},
     });
   },
 
-  async clearPreviousYearPreviousGrassOnArableDelete(
-    transactionalManager,
-    deletedCrop,
-    rb209CountryID,
-    userId,
-  ) {
-    if (!cropMutationMethods.isScotlandCountry(rb209CountryID)) {
-      return;
-    }
-
-    if (!cropMutationMethods.isArableCropType(deletedCrop.CropTypeID)) {
-      return;
-    }
-
-    const currentYearGrassPreviousCropping =
-      await cropMutationMethods.getCurrentYearGrassPreviousCropping(
-        transactionalManager,
-        deletedCrop.FieldID,
-        deletedCrop.Year,
-      );
+  async clearPreviousYearPreviousGrassOnArableDelete(transactionalManager,deletedCrop,rb209CountryID,userId) {
+    if (!cropMutationMethods.isScotlandCountry(rb209CountryID)) {return}
+    if (!cropMutationMethods.isArableCropType(deletedCrop.CropTypeID)) {return}
+    const currentYearGrassPreviousCropping = await cropMutationMethods.getCurrentYearGrassPreviousCropping(transactionalManager,deletedCrop.FieldID,deletedCrop.Year);
     if (!currentYearGrassPreviousCropping) { return }
     const previousYearPreviousCropping = await cropMutationMethods.getPreviousCroppingByFieldAndYear(transactionalManager, deletedCrop.FieldID, deletedCrop.Year - 1);
     if (previousYearPreviousCropping?.PreviousGrassID == null) { return }
@@ -133,7 +110,6 @@ const cropMutationMethods = {
       },
     );
   },
-
   async clearPreviousYearPreviousGrassOnArableToGrassUpdate(transactionalManager, previousCrop, updatedCrop, rb209CountryID, userId) {
     if (!cropMutationMethods.isScotlandCountry(rb209CountryID)) { return }
     if (!cropMutationMethods.isArableCropType(previousCrop?.CropTypeID)) { return }
@@ -146,8 +122,8 @@ const cropMutationMethods = {
       {
         PreviousGrassID: null,
         ModifiedByID: userId,
-        ModifiedOn: new Date(),
-      },
+        ModifiedOn: new Date()
+      }
     );
   },
 
@@ -223,11 +199,7 @@ const cropMutationMethods = {
       const linking = await transactionalManager.findOne(
         SecondCropLinkingEntity,
         {
-          where: {
-            FirstCropID: firstCropTypeID,
-            SecondCropID: secondCropTypeID,
-            RB209CountryID: In([this.COUNTRY_BOTH, rB209CountryID]),
-          },
+          where: {FirstCropID: firstCropTypeID,SecondCropID: secondCropTypeID,RB209CountryID: In([this.COUNTRY_BOTH, rB209CountryID])},
         },
       );
       if (!linking) {
@@ -281,9 +253,7 @@ const cropMutationMethods = {
       });
       if (secondCrop) {
         const storedProcedureSecondCrop = storedProcedure.DELETE_CROP;
-        await transactionalManager.query(storedProcedureSecondCrop, [
-          secondCrop.ID,
-        ]);
+        await transactionalManager.query(storedProcedureSecondCrop, [secondCrop.ID]);
       }
     }
     await transactionalManager.query(storedProcedureDeletePrimaryCrop, [CropsID]);
@@ -292,8 +262,7 @@ const cropMutationMethods = {
   async cropGroupNameExists(cropIds, newGroupName, year, farmId) { return ((await this.existingGroupNameCount(cropIds, newGroupName, year, farmId)) > 0); },
   async existingGroupNameCount(cropIds, newGroupName, year, farmId) {
     if (!newGroupName) { throw boom.badRequest("Group Name is required") }
-    const existingGroupNameCount = this.repository
-      .createQueryBuilder("Crops")
+    const existingGroupNameCount = this.repository.createQueryBuilder("Crops")
       .leftJoin("Fields", "Field", "Field.ID = Crops.fieldId") // Join Fields table manually
       .leftJoin("Farms", "Farm", "Farm.ID = Field.farmId") // Join Farms table manually
       .where("Crops.CropGroupName = :groupName", {
