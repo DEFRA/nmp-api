@@ -136,7 +136,7 @@ class HandleSoilAnalysisService {
   }
 
   getNutrientIndexKey(nutrientName, methodologyId) {
-    const methodologyName = methodologyId === MethodologyMapper.SACMETHODOLOGY || methodologyId === MethodologyMapper.RB209MTHODOLOGY ? `${nutrientName}Status` : `${nutrientName}Index`;
+    const methodologyName = methodologyId === MethodologyMapper.SACMETHODOLOGY  ? `${nutrientName}Status` : `${nutrientName}Index`;
     return methodologyName;
   }
 
