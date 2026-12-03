@@ -1,23 +1,15 @@
 const { AppDataSource } = require("../db/data-source");
 const { CropEntity } = require("../db/entity/crop.entity");
-const {
-  ManagementPeriodEntity,
-} = require("../db/entity/management-period.entity");
-const boom = require("@hapi/boom");
+const { ManagementPeriodEntity } = require("../db/entity/management-period.entity");
 const { StaticStrings } = require("../shared/static.string");
 const { OrganicManureEntity } = require("../db/entity/organic-manure.entity");
-const {
-  FertiliserManuresEntity,
-} = require("../db/entity/fertiliser-manures.entity");
+const { FertiliserManuresEntity} = require("../db/entity/fertiliser-manures.entity");
 const { In, MoreThan } = require("typeorm");
 const { RecommendationEntity } = require("../db/entity/recommendation.entity");
 const { ARABLE } = require("../constants/rb209-endpoints-mapper");
 const { CropTypeMapper } = require("../constants/crop-type-mapper");
-const {
-  FieldEntity,
-  FarmEntity,
-  CountryEntity,
-} = require("../organic-manure/organic-manure-dependencies");
+const { CropOrderMapper } = require("../constants/crop-order-mapper");
+const {FieldEntity,FarmEntity,CountryEntity} = require("../organic-manure/organic-manure-dependencies");
 
 async function findCropDetailsFromRepo(service, CropID) {
   try {
@@ -53,10 +45,7 @@ async function findOrganicManureData(service, managementPeriodIds) {
       where: { ManagementPeriodID: In(managementPeriodIds) },
     });
   } catch (error) {
-    console.error(
-      `Error fetching organic manure data for ManagementPeriodIDs: ${managementPeriodIds}`,
-      error,
-    );
+    console.error(`Error fetching organic manure data for ManagementPeriodIDs: ${managementPeriodIds}`,error);
     return [];
   }
 }
@@ -67,10 +56,7 @@ async function findInorganicFertiliserData(service, managementPeriodIds) {
       where: { ManagementPeriodID: In(managementPeriodIds) },
     });
   } catch (error) {
-    console.error(
-      `Error fetching inorganic fertiliser data for ManagementPeriodIDs: ${managementPeriodIds}`,
-      error,
-    );
+    console.error(`Error fetching inorganic fertiliser data for ManagementPeriodIDs: ${managementPeriodIds}`,error);
     return [];
   }
 }
@@ -88,30 +74,19 @@ async function findFarmRainfall(service, farmID) {
   }
 }
 
-async function findDefoliationSequenceDescription(
-  service,
-  DefoliationSequenceID,
-) {
+async function findDefoliationSequenceDescription(service,DefoliationSequenceID) {
   try {
-    const defoliationSequence = await service.rB209GrassService.getData(
-      `Grass/DefoliationSequence/${DefoliationSequenceID}`,
-    );
-    return defoliationSequence
-      ? defoliationSequence.defoliationSequenceDescription
-      : null;
+    const defoliationSequence = await service.rB209GrassService.getData(`Grass/DefoliationSequence/${DefoliationSequenceID}`);
+    return defoliationSequence ? defoliationSequence.defoliationSequenceDescription : null;
   } catch (error) {
-    console.error(
-      `Error fetching Defoliation Sequence by id ${DefoliationSequenceID}`,
-      error,
-    );
+    console.error( `Error fetching Defoliation Sequence by id ${DefoliationSequenceID}`,error);
     return "Unknown";
   }
 }
 
 async function buildCropDetail(service, plan) {
   const { PlantingDate } = await findCropDetailsFromRepo(service, plan.CropID);
-  const Management =
-    plan.DefoliationSequenceID == null
+  const Management = plan.DefoliationSequenceID == null
       ? null
       : await findDefoliationSequenceDescription(
         service,
@@ -133,9 +108,7 @@ async function buildCropDetail(service, plan) {
 
 async function buildCropDetails(service, plans) {
   const plansWithNames = await service.mapCropTypeIdWithTheirNames(plans);
-  return Promise.all(
-    plansWithNames.map((plan) => buildCropDetail(service, plan)),
-  );
+  return Promise.all(plansWithNames.map((plan) => buildCropDetail(service, plan)));
 }
 
 async function mapOrganicMaterial(service, crop, organicManure, allManureData) {
@@ -157,21 +130,15 @@ async function mapOrganicMaterial(service, crop, organicManure, allManureData) {
 async function buildOrganicMaterials(service, cropDetails, request) {
   const organicMaterials = await Promise.all(
     cropDetails.map(async (crop) => {
-      const managementPeriodIds = await findManagementPeriodIds(
-        service,
-        crop.CropId,
-      );
+      const managementPeriodIds = await findManagementPeriodIds(service,crop.CropId);
       const organicManureData = managementPeriodIds ? await findOrganicManureData(service, managementPeriodIds) : [];
-      const allManureData =
-        await service.MannerManureTypesService.getAllManureTypesList(request);
-
+      const allManureData = await service.MannerManureTypesService.getAllManureTypesList(request);
       return Promise.all(organicManureData.map((organicManure) =>
         mapOrganicMaterial(service, crop, organicManure, allManureData),
       ),
       );
     }),
   );
-
   return organicMaterials.flat();
 }
 
@@ -243,12 +210,9 @@ const cropQueryMethods = {
         const createdManagementPeriod = this.managementPeriodRepository.create({
           ...managementPeriod,
           CropID: savedCrop.ID,
-          CreatedByID: userId,
+          CreatedByID: userId
         });
-        const savedManagementPeriod = await transactionalManager.save(
-          ManagementPeriodEntity,
-          createdManagementPeriod,
-        );
+        const savedManagementPeriod = await transactionalManager.save(ManagementPeriodEntity,createdManagementPeriod);
         managementPeriods.push(savedManagementPeriod);
       }, Promise.resolve());
       return { Crop: savedCrop, ManagementPeriods: managementPeriods };
@@ -310,38 +274,60 @@ const cropQueryMethods = {
     return result;
   },
 
-  async getPreviousAndNextCropTypeFlagsByFieldAndYear(fieldId, year) {
+  async getPreviousAndNextCropTypeFlagsByFieldAndYear(fieldId, year, cropOrder) {
     const parsedYear = Number.parseInt(year, 10);
     const defaultResult = { isGrassInPreviousYear: false, isArableInNextYear: false };
-    if (!Number.isFinite(parsedYear)) { return defaultResult }
-    const previousYearCrop = await this.repository.findOne({
-      where: { FieldID: fieldId, Year: parsedYear - 1 },
-      order: { CropOrder: "DESC" },
-    });
-    const previousYearCropTypeID = previousYearCrop ? previousYearCrop.CropTypeID
-      : (
-        await this.previousCroppingRepository.findOne({
-          where: { FieldID: fieldId, HarvestYear: parsedYear - 1 },
-        })
-      )?.CropTypeID;
+    const parsedCropOrder = Number.parseInt(cropOrder, 10);
+    if (
+      !Number.isFinite(parsedYear) ||
+      ![CropOrderMapper.FIRSTCROP, CropOrderMapper.SECONDCROP].includes(parsedCropOrder)
+    ) { return defaultResult }
+    let previousCropTypeID;
+    if (parsedCropOrder === CropOrderMapper.SECONDCROP) {
+      const sameYearFirstCrop = await this.repository.findOne({
+        where: { FieldID: fieldId, Year: parsedYear, CropOrder: CropOrderMapper.FIRSTCROP },
+      });
+      previousCropTypeID = sameYearFirstCrop?.CropTypeID;
+    } else {
+      const previousYearCrop = await this.repository.findOne({
+        where: { FieldID: fieldId, Year: parsedYear - 1 },
+        order: { CropOrder: "DESC" },
+      });
+      previousCropTypeID = previousYearCrop ? previousYearCrop.CropTypeID
+        : (
+          await this.previousCroppingRepository.findOne({
+            where: { FieldID: fieldId, HarvestYear: parsedYear - 1 },
+          })
+        )?.CropTypeID;
+    }
 
-    const nextYearCrop = await this.repository.findOne({
-      where: {
-        FieldID: fieldId,
-        Year: MoreThan(parsedYear),
-      },
-      order: { Year: "ASC" },
-    });
-    const nextYearCropTypeID = nextYearCrop
-      ? nextYearCrop.CropTypeID
-      : (
-        await this.previousCroppingRepository.findOne({
-          where: { FieldID: fieldId, HarvestYear: parsedYear + 1 },
-        })
-      )?.CropTypeID;
+    const sameYearSecondCrop = parsedCropOrder === CropOrderMapper.FIRSTCROP
+      ? await this.repository.findOne({
+        where: { FieldID: fieldId, Year: parsedYear, CropOrder: CropOrderMapper.SECONDCROP },
+      })
+      : null;
+    let nextYearCropTypeID;
+    if (sameYearSecondCrop) {
+      nextYearCropTypeID = sameYearSecondCrop.CropTypeID;
+    } else {
+      const nextYearCrop = await this.repository.findOne({
+        where: {
+          FieldID: fieldId,
+          Year: MoreThan(parsedYear),
+        },
+        order: { Year: "ASC", CropOrder: "ASC" },
+      });
+      nextYearCropTypeID = nextYearCrop
+        ? nextYearCrop.CropTypeID
+        : (
+          await this.previousCroppingRepository.findOne({
+            where: { FieldID: fieldId, HarvestYear: parsedYear + 1 },
+          })
+        )?.CropTypeID;
+    }
 
     return {
-      isGrassInPreviousYear: previousYearCropTypeID === CropTypeMapper.GRASS,
+      isGrassInPreviousYear: previousCropTypeID === CropTypeMapper.GRASS,
       isArableInNextYear: nextYearCropTypeID !== null && nextYearCropTypeID !== undefined && nextYearCropTypeID !== CropTypeMapper.GRASS,
     };
   },
@@ -352,9 +338,10 @@ const cropQueryMethods = {
     const results = [];
     const collectFlagsByIndex = async (index) => {
       if (index >= fieldIds.length) { return }
-      const fieldId = Number.parseInt(fieldIds[index], 10);
+      const { cropOrder } = fieldIds[index];
+      const fieldId = Number.parseInt(fieldIds[index].fieldId, 10);
       if (Number.isFinite(fieldId)) {
-        const flags = await this.getPreviousAndNextCropTypeFlagsByFieldAndYear(fieldId, parsedYear);
+        const flags = await this.getPreviousAndNextCropTypeFlagsByFieldAndYear(fieldId, parsedYear, cropOrder);
         results.push({ fieldId, isGrassInPrevYear: flags.isGrassInPreviousYear, isArableInNextYear: flags.isArableInNextYear });
       }
       await collectFlagsByIndex(index + 1);
