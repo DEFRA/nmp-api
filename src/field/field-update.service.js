@@ -91,6 +91,7 @@ const fieldUpdateMethods = {
       "SoilReleasingClay",
       "SoilOverChalk",
       "NVZProgrammeID",
+      "PscIndexID"
     ];
 
     return sensitiveFields.some((field) => {
