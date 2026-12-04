@@ -290,27 +290,19 @@ async getTotalNitrogenByManagementPeriodIDAndIsAutumn(
     });
 
   if (CropTypeID === CropTypeMapper.WINTEROILSEEDRAPE) {
-    const AUTUMN = {
-      START_MONTH: 8, // August
-      END_MONTH: 12, // December
-      START_DAY: 1,
-      END_DAY: 31,
-    };
-
-    const startAutumn = new Date(
-      Year - 1,
-      AUTUMN.START_MONTH,
-      AUTUMN.START_DAY,
-    );
-    const endAutumn = new Date(Year - 1, AUTUMN.END_MONTH, AUTUMN.END_DAY);
+    // Autumn: 1 Aug (Year - 1) up to (but excluding) 1 Jan (Year).
+    // Spring: from 1 Jan (Year) onwards.
+    // Plain date strings avoid JS Date's 0-based months and timezone shifts.
+    const startAutumn = `${Year - 1}-08-01`;
+    const startSpring = `${Year}-01-01`;
 
     if (isAutumn) {
       qb.andWhere(
-        "fm.ApplicationDate >= :startAutumn AND fm.ApplicationDate <= :endAutumn",
-        { startAutumn, endAutumn },
+        "fm.ApplicationDate >= :startAutumn AND fm.ApplicationDate < :startSpring",
+        { startAutumn, startSpring },
       );
     } else {
-      qb.andWhere("fm.ApplicationDate > :endAutumn", { endAutumn });
+      qb.andWhere("fm.ApplicationDate >= :startSpring", { startSpring });
     }
   }
 
