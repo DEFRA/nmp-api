@@ -33,6 +33,7 @@ const { CurrentAndFuture } = require("../shared/generate-current-and-future-reco
 const { cropQueryMethods } = require("./crop-query.service");
 const { cropMutationMethods } = require("./crop-mutation.service");
 const { cropCopyPlanMethods } = require("./crop-copy-plan.service");
+const { fieldCreateMethods } = require("../field/field-create.service");
 
 class CropService extends BaseService {
   constructor() {
@@ -57,6 +58,8 @@ class CropService extends BaseService {
     this.planService = new PlanService();
     this.ProcessFutureManuresForWarnings = new ProcessFutureManuresForWarnings();
     this.generateRecommendations = new GenerateRecommendations();
+    this.siteClassService = this.generateRecommendations.siteClassService;
+    this.grassGrowthService = this.grassGrowthClass;
     this.updatingFutureRecommendations = new UpdatingFutureRecommendations();
     this.currentAndFuture = new CurrentAndFuture();
     this.countryRepository = AppDataSource.getRepository(CountryEntity);
@@ -67,6 +70,10 @@ class CropService extends BaseService {
 
   async createCropWithManagementPeriods(...args) {
     return cropQueryMethods.createCropWithManagementPeriods.call(this, ...args);
+  }
+
+  async saveFieldExtension(...args) {
+    return fieldCreateMethods.saveFieldExtension.call(this, ...args);
   }
 
   async getCrops(...args) {
