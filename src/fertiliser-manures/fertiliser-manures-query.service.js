@@ -295,7 +295,7 @@ async getTotalNitrogenByManagementPeriodIDAndIsAutumn(
     // Plain date strings avoid JS Date's 0-based months and timezone shifts.
     const startAutumn = `${Year - 1}-08-01`;
     const startSpring = `${Year}-01-01`;
-
+    //handle autumn spring
     if (isAutumn) {
       qb.andWhere(
         "fm.ApplicationDate >= :startAutumn AND fm.ApplicationDate < :startSpring",
