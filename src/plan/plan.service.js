@@ -66,6 +66,7 @@ const {
 } = require("../shared/generate-current-and-future-recommendations-service");
 const { CountryMapper } = require("../constants/country-mapper");
 const { CropOrderMapper } = require("../constants/crop-order-mapper");
+const { fieldCreateMethods } = require("../field/field-create.service");
 
 class PlanService extends BaseService {
   constructor() {
@@ -106,8 +107,14 @@ class PlanService extends BaseService {
     this.CalculatePKBalanceOther = new CalculatePKBalanceOther();
     this.CalculatePreviousCropService = new CalculatePreviousCropService();
     this.generateRecommendations = new GenerateRecommendations();
+    this.siteClassService = this.generateRecommendations.siteClassService;
+    this.grassGrowthService = this.grassGrowthClass;
     this.updatingFutureRecommendations = new UpdatingFutureRecommendations();
     this.currentAndFuture = new CurrentAndFuture();
+  }
+
+  async saveFieldExtension(...args) {
+    return fieldCreateMethods.saveFieldExtension.call(this, ...args);
   }
 
   async getManagementPeriods(id) {
@@ -408,6 +415,9 @@ class PlanService extends BaseService {
       const cropData = crops[index];
       const crop = cropData?.Crop;
       const field = await this.validateCropAndField(crop, Errors);
+      if (this.isGrassCropType(crop.CropTypeID)) {
+        await this.saveFieldExtension(transactionalManager, field.ID, request);
+      }
       await this.applyScotlandPreviousGrassRulesOnCreate(crop, transactionalManager, userId);
       const previousCrop = await this.CalculatePreviousCropService.findPreviousCrop(field.ID, crop.Year, transactionalManager);
       if (crop.CropTypeID === CropTypeMapper.OTHER || !previousCrop) {
