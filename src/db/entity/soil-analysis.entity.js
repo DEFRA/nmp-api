@@ -40,7 +40,7 @@ const SoilAnalysisEntity = new EntitySchema({
     Phosphorus: {
        type: "decimal",
       precision: 18,
-      scale: 1,
+      scale: 2,
       nullable: true,
     },
     PhosphorusIndex: {
@@ -48,7 +48,9 @@ const SoilAnalysisEntity = new EntitySchema({
       nullable: true,
     },
     Potassium: {
-      type: "int",
+       type: "decimal",
+      precision: 18,
+      scale: 1,
       nullable: true,
     },
     PotassiumMethodologyID: {
@@ -60,7 +62,9 @@ const SoilAnalysisEntity = new EntitySchema({
       nullable: true,
     },
     Magnesium: {
-      type: "int",
+       type: "decimal",
+      precision: 18,
+      scale: 1,
       nullable: true,
     },
     MagnesiumMethodologyID: {
@@ -125,7 +129,9 @@ const SoilAnalysisEntity = new EntitySchema({
       nullable: true,
     },
     OrganicMatterPercentage: {
-      type: "int",
+     type: "decimal",
+      precision: 18,
+      scale: 2,
       nullable: true,
     },
     ...auditColumns,
