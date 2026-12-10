@@ -1,5 +1,5 @@
 const Joi = require("joi");
-const minimumMinuesTwo = -2, maximumNine = 9,defaultMethodologyId = 4,  precisionOne = 1;
+const minimumMinuesTwo = -2, maximumNine = 9,defaultMethodologyId = 4,  precisionOne = 1,  precisionTwo = 2;
 const SoilAnalysisDto = Joi.object({
   FieldID: Joi.number().integer().required().allow(null),
   Year: Joi.number().integer().required().allow(null),
@@ -7,9 +7,9 @@ const SoilAnalysisDto = Joi.object({
   Date: Joi.date().iso().required().allow(null),
   PH: Joi.number().required().allow(null),
   PhosphorusMethodologyID: Joi.number().integer().required().allow(null),
-  Phosphorus: Joi.number().precision(precisionOne).required().allow(null),
+  Phosphorus: Joi.number().precision(precisionTwo).required().allow(null),
   PhosphorusIndex: Joi.number().integer().required().allow(null),
-  Potassium: Joi.number().required().allow(null),
+  Potassium: Joi.number().precision(precisionOne).required().allow(null),
   PotassiumIndex: Joi.number()
     .integer()
     .min(minimumMinuesTwo)
@@ -21,7 +21,7 @@ const SoilAnalysisDto = Joi.object({
     .default(defaultMethodologyId)
     .required()
     .allow(null),
-  Magnesium: Joi.number().required().allow(null),
+  Magnesium: Joi.number().precision(precisionOne).required().allow(null),
   MagnesiumIndex: Joi.number().integer().required().allow(null),
   MagnesiumMethodologyID: Joi.number()
     .integer()
@@ -37,7 +37,7 @@ const SoilAnalysisDto = Joi.object({
   PotassiumStatus: Joi.string().required().allow(null),
   MagnesiumStatus: Joi.string().required().allow(null),
   NitrogenResidueGroup: Joi.string().required().allow(null),
-  OrganicMatterPercentage: Joi.number().integer().optional().allow(null),
+  OrganicMatterPercentage: Joi.number().precision(precisionTwo).optional().allow(null),
   Comments: Joi.string().optional().allow(null),
   PreviousID: Joi.number().integer().optional().allow(null),
   CreatedOn: Joi.date().iso().allow(null).optional(),
