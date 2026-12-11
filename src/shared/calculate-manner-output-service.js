@@ -357,7 +357,7 @@ class CalculateMannerOutputService {
           ID: farmData.CountryID,
         },
       });
-
+       
     if (prefetchedContext && !prefetchedContext.rb209CountryData) {
       prefetchedContext.rb209CountryData = rb209CountryData;
     }
@@ -475,8 +475,7 @@ class CalculateMannerOutputService {
 
     const allManureData = await this.MannerManureTypesService.getAllManureTypesList(request);
     const cropsToProcess = [cropData, ...allCrops.filter((c) => c.ID !== cropData.ID)];
-    await cropsToProcess.reduce(async (previousCrop, crop) => {
-      await previousCrop;
+    const processCrop = async (crop) => {
       const managementPeriods = prefetchedContext?.managementPeriodsByCropId?.get(crop.ID) ??
         (await transactionalManager.find(ManagementPeriodEntity, {
           where: { CropID: crop.ID },
@@ -491,9 +490,9 @@ class CalculateMannerOutputService {
         }));
 
       const orderedPeriods = this.getOrderedManagementPeriods(managementPeriods, organicManure);
-      await orderedPeriods.reduce(async (previousPeriod, period) => {
-        await previousPeriod;
-        const output = await this.processManagementPeriod({
+      let periodChain = Promise.resolve();
+      for (const period of orderedPeriods) {
+        periodChain = periodChain.then(() => this.processManagementPeriod({
           crop,
           period,
           organicManure,
@@ -505,11 +504,18 @@ class CalculateMannerOutputService {
           transactionalManager,
           request,
           prefetchedContext,
+        })).then((output) => {
+          allMannerOutputs.push(...output);
         });
+      }
+      await periodChain;
+    };
 
-        allMannerOutputs.push(...output);
-      }, Promise.resolve());
-    }, Promise.resolve());
+    let cropChain = Promise.resolve();
+    for (const crop of cropsToProcess) {
+      cropChain = cropChain.then(() => processCrop(crop));
+    }
+    await cropChain;
 
     return allMannerOutputs;
   }
