@@ -25,14 +25,7 @@ const fieldUpdateMethods = {
         originalField,
       );
       console.log(`isSensitiveChange: ${isSensitiveChange}`);
-      if (isSensitiveChange) {
-        await this.handleSensitiveFieldChange(
-          transactionalManager,
-          fieldId,
-          request,
-          userId,
-        );
-      }
+     
 
       const updatedOrInsertedPrevCroppings =
         await this.processPreviousCroppings(
@@ -61,6 +54,14 @@ const fieldUpdateMethods = {
         where: { ID: fieldId },
       });
       await this.saveFieldExtension(transactionalManager, fieldId, request, true);
+      if (isSensitiveChange) {
+        await this.handleSensitiveFieldChange(
+          transactionalManager,
+          fieldId,
+          request,
+          userId,
+        );
+      }
       return {
         Field: updatedField,
         PreviousCroppings: updatedOrInsertedPrevCroppings,
@@ -177,6 +178,16 @@ const fieldUpdateMethods = {
         originalField,
       );
 
+   
+
+      await this.updateFieldEntity(
+        transactionalManager,
+        ID,
+        dataToUpdate,
+        userId,
+      );
+
+      await this.saveFieldExtension(transactionalManager, ID, request, true);
       if (isSensitiveChange) {
         await this.handleSensitiveFieldChange(
           transactionalManager,
@@ -186,15 +197,7 @@ const fieldUpdateMethods = {
         );
       }
 
-      await this.updateFieldEntity(
-        transactionalManager,
-        ID,
-        dataToUpdate,
-        userId,
-      );
-
       const updatedField = await this.getUpdatedField(transactionalManager, ID);
-      await this.saveFieldExtension(transactionalManager, ID, request, true);
       return { Field: updatedField };
     });
   },
