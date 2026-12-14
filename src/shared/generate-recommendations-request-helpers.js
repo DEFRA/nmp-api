@@ -169,7 +169,7 @@ const recommendationRequestHelpers = {
         defoliationSequenceId: grassCrop.DefoliationSequenceID,
         grassGrowthClassId: grassGrowthClass?.grassGrowthClassId ?? null,
         ...(siteClassId != null ? { siteClassId } : {}),
-        rotationalGrass: grassCrop.IsPermanentSward,
+        rotationalGrass: !grassCrop.IsPermanentSward,
         ...(shouldIncludeYield ? { yield: grassCrop.Yield } : {}),
         ...(freshWeightYields ? { freshWeightYields } : {}),
         seasonId: grassCrop.Establishment,
