@@ -272,7 +272,8 @@ class CalculateMannerOutputService {
     allManureData,
     manureApplications,
   ) {
-    for (const manure of mulOrganicManuresData) {
+    await mulOrganicManuresData.reduce(async (previousManure, manure) => {
+      await previousManure;
       const manureTypeData = await this.getManureTypeData(
         allManureData,
         manure.ManureTypeID,
@@ -282,7 +283,7 @@ class CalculateMannerOutputService {
         manureTypeData,
       );
       manureApplications.push(manureApplication);
-    }
+    }, Promise.resolve());
   }
 
   async processSingleManure(
@@ -352,11 +353,11 @@ class CalculateMannerOutputService {
     const rb209CountryData = prefetchedContext?.rb209CountryData
       ? prefetchedContext.rb209CountryData
       : await transactionalManager.findOne(CountryEntity, {
-          where: {
-            ID: farmData.CountryID,
-          },
-        });
-
+        where: {
+          ID: farmData.CountryID,
+        },
+      });
+       
     if (prefetchedContext && !prefetchedContext.rb209CountryData) {
       prefetchedContext.rb209CountryData = rb209CountryData;
     }
@@ -452,34 +453,34 @@ class CalculateMannerOutputService {
   }
 
   async processManagementPeriod({
-    crop,period,organicManure,
-    allManureData,farmData,
-    fieldData,mannerCropTypeID,
-    soilTypeTextureData,transactionalManager,request,prefetchedContext
+    crop, period, organicManure,
+    allManureData, farmData,
+    fieldData, mannerCropTypeID,
+    soilTypeTextureData, transactionalManager, request, prefetchedContext
   }) {
-    const manureApplications = await this.buildManureApplications(period.ID,organicManure,allManureData,transactionalManager,prefetchedContext);
-    let mannerOutputReq = null,mannerOutput = null;
-    if (manureApplications.length > 0) {mannerOutputReq = await this.buildMannerOutputReq( farmData,fieldData,mannerCropTypeID,manureApplications,soilTypeTextureData,transactionalManager,prefetchedContext)}
-    if (mannerOutputReq) {mannerOutput = await this.MannerCalculateNutrientsService.postData("/calculate-nutrients", mannerOutputReq, request)}
-    const buildManureOutputs = await this.buildMannerOutputs(crop,mannerOutput,period, transactionalManager, prefetchedContext);
+    const manureApplications = await this.buildManureApplications(period.ID, organicManure, allManureData, transactionalManager, prefetchedContext);
+    let mannerOutputReq = null, mannerOutput = null;
+    if (manureApplications.length > 0) { mannerOutputReq = await this.buildMannerOutputReq(farmData, fieldData, mannerCropTypeID, manureApplications, soilTypeTextureData, transactionalManager, prefetchedContext) }
+    if (mannerOutputReq) { mannerOutput = await this.MannerCalculateNutrientsService.postData("/calculate-nutrients", mannerOutputReq, request) }
+    const buildManureOutputs = await this.buildMannerOutputs(crop, mannerOutput, period, transactionalManager, prefetchedContext);
     return buildManureOutputs;
   }
 
-  async calculateMannerOutputForOrganicManure(cropData,organicManure,farmData,fieldData,transactionalManager,request,crops = []) {
+  async calculateMannerOutputForOrganicManure(cropData, organicManure, farmData, fieldData, transactionalManager, request, crops = []) {
     const prefetchedContext = fieldData?._prefetchContext ?? null;
     const allMannerOutputs = [];
-    const allCrops =crops.length > 0 ? crops : await transactionalManager.find(CropEntity, {
-            where: {FieldID: cropData.FieldID,Year: cropData.Year},
-          });
+    const allCrops = crops.length > 0 ? crops : await transactionalManager.find(CropEntity, {
+      where: { FieldID: cropData.FieldID, Year: cropData.Year },
+    });
 
     const allManureData = await this.MannerManureTypesService.getAllManureTypesList(request);
-    const cropsToProcess = [cropData,...allCrops.filter((c) => c.ID !== cropData.ID)];
-    for (const crop of cropsToProcess) {
+    const cropsToProcess = [cropData, ...allCrops.filter((c) => c.ID !== cropData.ID)];
+    const processCrop = async (crop) => {
       const managementPeriods = prefetchedContext?.managementPeriodsByCropId?.get(crop.ID) ??
         (await transactionalManager.find(ManagementPeriodEntity, {
           where: { CropID: crop.ID },
         }));
-      const mannerCropTypeID = await this.getMannerCropTypeId(crop,transactionalManager,prefetchedContext);
+      const mannerCropTypeID = await this.getMannerCropTypeId(crop, transactionalManager, prefetchedContext);
       const soilTypeTextureData =
         prefetchedContext?.soilTypeTextureData ??
         (await transactionalManager.findOne(SoilTypeSoilTextureEntity, {
@@ -488,9 +489,10 @@ class CalculateMannerOutputService {
           },
         }));
 
-      const orderedPeriods = this.getOrderedManagementPeriods(managementPeriods,organicManure);
+      const orderedPeriods = this.getOrderedManagementPeriods(managementPeriods, organicManure);
+      let periodChain = Promise.resolve();
       for (const period of orderedPeriods) {
-        const output = await this.processManagementPeriod({
+        periodChain = periodChain.then(() => this.processManagementPeriod({
           crop,
           period,
           organicManure,
@@ -502,11 +504,18 @@ class CalculateMannerOutputService {
           transactionalManager,
           request,
           prefetchedContext,
+        })).then((output) => {
+          allMannerOutputs.push(...output);
         });
-
-        allMannerOutputs.push(...output);
       }
+      await periodChain;
+    };
+
+    let cropChain = Promise.resolve();
+    for (const crop of cropsToProcess) {
+      cropChain = cropChain.then(() => processCrop(crop));
     }
+    await cropChain;
 
     return allMannerOutputs;
   }
