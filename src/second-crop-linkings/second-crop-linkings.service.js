@@ -5,9 +5,10 @@ const {
 const { AppDataSource } = require("../db/data-source");
 
 class SecondCropLinkingsService {
+  COUNTRY_BOTH = 3;
+
   constructor() {
     this.repository = AppDataSource.getRepository(SecondCropLinkingEntity);
-    this.COUNTRY_BOTH = 3;
   }
 
   async getSecondCropTypeLinkingByFirstCropId(firstCropID, rB209CountryID) {
