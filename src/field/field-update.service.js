@@ -69,6 +69,8 @@ const fieldUpdateMethods = {
       ).catch((error) => {
         console.error(`Failed to update recommendations for field ${fieldId}:`, error);
       });
+    }else{
+      console.log(`No sensitive change and no recommendation year for field ${fieldId}`);
     }
 
     return update.result;
