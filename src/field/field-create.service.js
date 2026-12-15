@@ -453,11 +453,10 @@ async processPreviousCroppings(
   transactionalManager,
   PreviousCroppings,
   fieldId,
-  request,
   userId,
 ) {
   if (!Array.isArray(PreviousCroppings) || PreviousCroppings.length === 0) {
-    return [];
+    return { previousCroppings: [], recommendationYear: null };
   }
 
   const crops = await transactionalManager.find(CropEntity, {
@@ -486,20 +485,14 @@ async processPreviousCroppings(
     hasPrevCropUpdated = hasPrevCropUpdated || isUpdated;
   }
 
-  if (hasPrevCropUpdated && oldestCrop) {
-    this.updatingFutureRecommendations.updateRecommendationsForField(
-      fieldId,
-      oldestCrop.Year,
-      request,
-      userId,
-    ).catch((error) => {
-      console.error(`Failed to update recommendations for field ${fieldId}:`, error);
-    });
-  }
-
-  return transactionalManager.find(PreviousCroppingEntity, {
+  const previousCroppings = await transactionalManager.find(PreviousCroppingEntity, {
     where: { FieldID: fieldId },
   });
+
+  return {
+    previousCroppings,
+    recommendationYear: hasPrevCropUpdated && oldestCrop ? oldestCrop.Year : null,
+  };
 }
 };
 

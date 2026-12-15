@@ -2,14 +2,11 @@ const { AppDataSource } = require("../db/data-source");
 const { CropEntity } = require("../db/entity/crop.entity");
 const { FieldEntity } = require("../db/entity/field.entity");
 const { FieldExtensionEntity } = require("../db/entity/field-extension.entity");
-const {
-  PreviousCroppingEntity,
-} = require("../db/entity/previous-cropping.entity");
 const boom = require("@hapi/boom");
 
 const fieldUpdateMethods = {
   async updateField(payload, userId, fieldId, request) {
-    return AppDataSource.transaction(async (transactionalManager) => {
+    const update = await AppDataSource.transaction(async (transactionalManager) => {
       const { Field: updatedFieldData, PreviousCroppings } = payload;
       const { ID, CreatedByID, CreatedOn, EncryptedFieldId, ...dataToUpdate } =
         updatedFieldData;
@@ -24,15 +21,11 @@ const fieldUpdateMethods = {
         payload.Field,
         originalField,
       );
-      console.log(`isSensitiveChange: ${isSensitiveChange}`);
-     
-
-      const updatedOrInsertedPrevCroppings =
+      const { previousCroppings, recommendationYear } =
         await this.processPreviousCroppings(
           transactionalManager,
           PreviousCroppings,
           fieldId,
-          request,
           userId,
         );
 
@@ -49,24 +42,38 @@ const fieldUpdateMethods = {
       if (updateResult.affected === 0) {
         throw boom.notFound(`Field with ID ${fieldId} not found`);
       }
-      // 5. Fetch updated field inside same transaction
       const updatedField = await transactionalManager.findOne(FieldEntity, {
         where: { ID: fieldId },
       });
       await this.saveFieldExtension(transactionalManager, fieldId, request, true);
-      if (isSensitiveChange) {
-        await this.handleSensitiveFieldChange(
-          transactionalManager,
-          fieldId,
-          request,
-          userId,
-        );
-      }
       return {
-        Field: updatedField,
-        PreviousCroppings: updatedOrInsertedPrevCroppings,
+        result: {
+          Field: updatedField,
+          PreviousCroppings: previousCroppings,
+        },
+        isSensitiveChange,
+        recommendationYear,
       };
     });
+
+    if (update.isSensitiveChange) {
+      await AppDataSource.transaction((manager) =>
+        this.handleSensitiveFieldChange(manager, fieldId, request, userId),
+      );
+    } else if (update.recommendationYear != null) {
+      this.updatingFutureRecommendations.updateRecommendationsForField(
+        fieldId,
+        update.recommendationYear,
+        request,
+        userId,
+      ).catch((error) => {
+        console.error(`Failed to update recommendations for field ${fieldId}:`, error);
+      });
+    }else{
+      console.log(`No sensitive change and no recommendation year for field ${fieldId}`);
+    }
+
+    return update.result;
   },
 
   async getOriginalField(transactionalManager, fieldId) {
@@ -161,7 +168,7 @@ const fieldUpdateMethods = {
   },
 
   async updateOnlyField(payload, userId, request) {
-    return AppDataSource.transaction(async (transactionalManager) => {
+    const update = await AppDataSource.transaction(async (transactionalManager) => {
       const { ID, CreatedByID, CreatedOn, EncryptedFieldId, ...dataToUpdate } =
         payload;
 
@@ -178,8 +185,6 @@ const fieldUpdateMethods = {
         originalField,
       );
 
-   
-
       await this.updateFieldEntity(
         transactionalManager,
         ID,
@@ -188,18 +193,17 @@ const fieldUpdateMethods = {
       );
 
       await this.saveFieldExtension(transactionalManager, ID, request, true);
-      if (isSensitiveChange) {
-        await this.handleSensitiveFieldChange(
-          transactionalManager,
-          ID,
-          request,
-          userId,
-        );
-      }
-
       const updatedField = await this.getUpdatedField(transactionalManager, ID);
-      return { Field: updatedField };
+      return { result: { Field: updatedField }, isSensitiveChange };
     });
+
+    if (update.isSensitiveChange) {
+      await AppDataSource.transaction((manager) =>
+        this.handleSensitiveFieldChange(manager, payload.ID, request, userId),
+      );
+    }
+
+    return update.result;
   },
 
   async deleteFieldAndRelatedEntities(fieldId) {
