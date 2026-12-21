@@ -302,8 +302,7 @@ class GenerateRecommendations {
         response.statusText,
       );
       const isClientOrPayloadError =
-        response?.status === StatusCodeMapper.BAD_REQUEST ||
-        response?.status === StatusCodeMapper.CONTENT_TOO_LARGE;
+        response?.status !== StatusCodeMapper.SUCCESS;
       if (isClientOrPayloadError) {
         throw buildRb209FailureError(response, crop.ID);
       }
