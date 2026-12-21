@@ -103,8 +103,8 @@ class CalculatePKBalance {
 
     // If soil analysis exists but specific index is null
     return {
-      pBalance: latestSoilAnalysis.PhosphorusIndex == null ? 0 : pBalance,
-      kBalance: latestSoilAnalysis.PotassiumIndex == null ? 0 : kBalance,
+      pBalance: latestSoilAnalysis.PhosphorusIndex == null && latestSoilAnalysis.PhosphorusStatus === null ? 0 : pBalance,
+      kBalance: latestSoilAnalysis.PotassiumIndex == null && latestSoilAnalysis.PotassiumStatus === null ? 0 : kBalance,
     };
   }
 
