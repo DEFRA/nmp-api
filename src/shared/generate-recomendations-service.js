@@ -8,6 +8,8 @@ const { CalculatePKBalanceOther } = require("./calculate-pk-balance-other");
 const { RecommendationEntity } = require("../db/entity/recommendation.entity");
 const { PKBalanceEntity } = require("../db/entity/pk-balance.entity");
 const { SoilAnalysisEntity } = require("../db/entity/soil-analysis.entity");
+const boom = require("@hapi/boom");
+
 const {
   GrassGrowthService,
 } = require("../grass-growth-plan/grass-growth-plan.service");
@@ -280,11 +282,14 @@ class GenerateRecommendations {
       nutrientRecommendationnReqBody,
     );
     let response = recommendationApiResponseCache.get(requestFingerprint);
+    
     if (!response) {
+
       response = await this.rB209RecommendationService.postData(
         RECOMMENDATION_LOG_ENDPOINT,
         nutrientRecommendationnReqBody,
       );
+    
       recommendationApiResponseCache.set(requestFingerprint, response);
     }
     const hasValidCalculations = Array.isArray(response?.data?.calculations);
@@ -294,6 +299,7 @@ class GenerateRecommendations {
         "RB209 recommendation API call successful. Received data:",
         nutrientRecommendationsData,
       );
+
     } else {
       console.error(
         "RB209 recommendation API call failed or returned invalid payload:",
@@ -302,8 +308,7 @@ class GenerateRecommendations {
         response.statusText,
       );
       const isClientOrPayloadError =
-        response?.status === StatusCodeMapper.BAD_REQUEST ||
-        response?.status === StatusCodeMapper.CONTENT_TOO_LARGE;
+        response?.status !== StatusCodeMapper.SUCCESS 
       if (isClientOrPayloadError) {
         throw buildRb209FailureError(response, crop.ID);
       }
