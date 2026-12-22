@@ -1,4 +1,8 @@
 class BackgroundJobQueue {
+  pendingJobs = [];
+  activeJobs = 0;
+  queuedOrRunningJobKeys = new Set();
+
   constructor(options) {
     const { concurrency, getJobKey, runJob, onDuplicate, onSuccess, onError } =
       options;
@@ -12,9 +16,6 @@ class BackgroundJobQueue {
     this.onSuccess = onSuccess;
     this.onError = onError;
 
-    this.pendingJobs = [];
-    this.activeJobs = 0;
-    this.queuedOrRunningJobKeys = new Set();
   }
 
   enqueue(job) {

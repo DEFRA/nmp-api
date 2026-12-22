@@ -26,14 +26,12 @@ const DEFAULT_MAX_REQUEST_BYTES = 2 * 1024 * 1024;
 
 class RB209BaseService {
   #cacheManager;
-  #accessTokenKey;
-  #refreshTokenKey;
+  #accessTokenKey = "rb209-access-token";
+  #refreshTokenKey = "rb209-refresh-token";
   #request;
 
   constructor(cacheManager) {
     this.#cacheManager = cacheManager;
-    this.#accessTokenKey = "rb209-access-token";
-    this.#refreshTokenKey = "rb209-refresh-token";
 
     this.#request = axios.create({
       baseURL: EnvironmentService.rb209BaseUrl(),
