@@ -11,7 +11,7 @@ const { AppDataSource } = require("../db/data-source");
 class AzureAuthMiddleware {
   #excludedPaths;
   #optionalUserPresentPath;
-  #otherExcludedPaths;
+  #otherExcludedPaths = "/";
   #jwksClient;
   #clientId;
   #azureAuthService;
@@ -23,7 +23,6 @@ class AzureAuthMiddleware {
       "/swagger.json",
       "/swaggerui",
     ];
-    this.#otherExcludedPaths = "/";
     this.#optionalUserPresentPath = ["/users"];
     this.#clientId = EnvironmentService.azureAdB2cClientId();
     this.#azureAuthService = new AzureAuthService();

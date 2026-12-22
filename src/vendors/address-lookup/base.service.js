@@ -3,14 +3,12 @@ const EnvironmentService = require("../../shared/environment.service");
 const { StatusCodeMapper } = require("../../constants/http-status-codes-mapper");
 
 class AddressLookupBaseService {
-  #accessTokenKey;
+  #accessTokenKey = "address-lookup-access-token";
   #cacheManager;
   #request;
 
   constructor(cacheManager) {
     this.#cacheManager = cacheManager;
-    this.#accessTokenKey = "address-lookup-access-token";
-
     // Create axios instance for making API requests
     this.#request = axios.create({
       baseURL: EnvironmentService.addrLookupBaseUrl(),
