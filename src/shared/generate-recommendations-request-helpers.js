@@ -157,7 +157,7 @@ const recommendationRequestHelpers = {
       });
     }
     if (!grassCrop) {return {}}
-    if (grassCrop.CropOrder === CropOrderMapper.FIRSTCROP || grassCrop.CropOrder === CropOrderMapper.SECONDCROP) {
+    if ([CropOrderMapper.FIRSTCROP, CropOrderMapper.SECONDCROP].includes(grassCrop.CropOrder)) {
       const shouldAddFreshWeightYields = this.isScotlandHighCloverFreshWeightCase(rb209CountryId,grassCrop.SwardTypeID);
       const shouldIncludeYield = this.shouldIncludeGrassYield(rb209CountryId, grassCrop.SwardTypeID);
       const siteClassId = await this.resolveGrassSiteClassId(field,grassCrop,request,transactionalManager,rb209CountryId);
@@ -169,7 +169,7 @@ const recommendationRequestHelpers = {
         defoliationSequenceId: grassCrop.DefoliationSequenceID,
         grassGrowthClassId: grassGrowthClass?.grassGrowthClassId ?? null,
         ...(siteClassId != null ? { siteClassId } : {}),
-        rotationalGrass: !grassCrop.IsPermanentSward,
+        ...(rb209CountryId === CountryMapper.SCOTLAND ? { rotationalGrass: !grassCrop.IsPermanentSward } : {}),
         ...(shouldIncludeYield ? { yield: grassCrop.Yield } : {}),
         ...(freshWeightYields ? { freshWeightYields } : {}),
         seasonId: grassCrop.Establishment,
